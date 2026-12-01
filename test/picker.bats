@@ -53,6 +53,16 @@ filter() {
   refute_output --partial 'gl-s3cret'
 }
 
+@test "enter types a password that starts with a dash" {
+  add_entry web/dash.example '-123456'
+  open_picker_with
+  filter dash 1/3
+  tmux send-keys -t "$PICKER_PANE" Enter
+
+  wait_for_picker_close
+  wait_for_pane "$TARGET_PANE" '^-123456$'
+}
+
 @test "alt-enter types the selected username into the original pane" {
   open_picker_with
   filter gitlab 1/2
