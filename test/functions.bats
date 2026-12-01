@@ -90,7 +90,7 @@ source_main() {
   start_xvfb
   source_main
 
-  copy_to_clipboard '-n s3cret' 3>&-
+  (copy_to_clipboard '-n s3cret') 3>&-
 
   run clipboard
   assert_output '-n s3cret'
