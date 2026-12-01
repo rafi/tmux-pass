@@ -101,8 +101,8 @@ get_login() {
 
 # Decrypts the first entry, so a locked key asks for its passphrase now. fzf
 # runs previews without a terminal, where pinentry-curses cannot prompt. The
-# first try fails fast instead of prompting, so the pane only zooms to fit the
-# prompt when the key is locked.
+# first try fails fast instead of prompting, so a split only zooms to fit the
+# prompt when the key is locked. Popups are large enough as they are.
 unlock_key() {
   local first="${1%%$'\n'*}"
   if [ -z "$first" ]; then
@@ -112,9 +112,13 @@ unlock_key() {
     pass show "$first" &>/dev/null; then
     return
   fi
-  zoom_pane
-  pass show "$first" >/dev/null
-  zoom_pane
+  if [ "$PICKER_MODE" = "split" ]; then
+    zoom_pane
+    pass show "$first" >/dev/null
+    zoom_pane
+  else
+    pass show "$first" >/dev/null
+  fi
 }
 
 # Toggles zoom of the picker pane. tmux resizes the pane's terminal shortly
@@ -243,10 +247,15 @@ main() {
 
 # Tests source this file to call its functions without opening the picker.
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  # pinentry-curses prompts on GPG_TTY, so point it at the picker pane.
+  # How plugin.tmux opened the picker: split, modal (a floating pane) or popup
+  # (display-popup, which is not a pane).
+  PICKER_MODE="${2:-split}"
+  # pinentry-curses prompts on GPG_TTY, so point it at the picker.
   GPG_TTY="$(tty)"
   export GPG_TTY
   # The picker pane closes when done, even if the user keeps exited panes.
-  tmux set-option -p -t "$TMUX_PANE" remain-on-exit off
+  if [ "$PICKER_MODE" != "popup" ]; then
+    tmux set-option -p -t "$TMUX_PANE" remain-on-exit off
+  fi
   main "$@"
 fi

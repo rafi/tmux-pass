@@ -10,7 +10,7 @@
 ## Features
 
 - Browse your password-store using fzf
-- Preview password in a tmux split (optional)
+- Opens in a tmux split or popup, with a password preview (optional)
 - Detects pbcopy (macOS), wl-copy (Wayland), xclip or xsel (X11)
 - Copy password (<kbd>Enter</kbd>)
 - Copy username (<kbd>Alt</kbd>-<kbd>Enter</kbd>)
@@ -67,6 +67,7 @@ you'll need to source again your `~/.tmux.conf` file.
 * [@pass-copy-to-clipboard](#pass-copy-to-clipboard)
 * [@pass-clipboard-clear-seconds](#pass-clipboard-clear-seconds)
 * [@pass-window-size](#pass-window-size)
+* [@pass-popup](#pass-popup)
 * [@pass-hide-pw-from-preview](#pass-hide-pw-from-preview)
 * [@pass-hide-preview](#pass-hide-preview)
 * [@pass-key-preview-toggle](#pass-key-preview-toggle)
@@ -123,12 +124,29 @@ set -g @pass-clipboard-clear-seconds 10
 default: 10
 ```
 
-The size of the tmux split that will be opened.
+Height in lines of the tmux split that will be opened. Not used with
+[@pass-popup](#pass-popup).
 
 For example:
 
 ```bash
 set -g @pass-window-size 15
+```
+
+### @pass-popup
+
+```
+default: off
+```
+
+Open the browser in a popup, covering 70% of the window, instead of a split.
+With tmux 3.8 or later the popup is a modal floating pane. Older versions use
+`display-popup`.
+
+For example:
+
+```bash
+set -g @pass-popup on
 ```
 
 ### @pass-hide-pw-from-preview

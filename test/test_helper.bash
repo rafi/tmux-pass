@@ -173,6 +173,11 @@ open_picker() {
   wait_for_screen 'enter=paste'
 }
 
+# Succeeds when tmux has modal floating panes, which @pass-popup then uses.
+has_modal_panes() {
+  tmux list-commands new-pane 2>/dev/null | grep -q '^new-pane ([a-z]*) \[-[A-Za-z]*O'
+}
+
 # wait_for_output CMD PATTERN polls CMD until its output matches PATTERN and
 # prints that output.
 wait_for_output() {

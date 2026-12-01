@@ -25,10 +25,14 @@ teardown() {
   teardown_sandbox
 }
 
-# Starts tmux, loads the plugin and presses its key. The picker then asks for
-# the passphrase before fzf starts.
+# Starts tmux, applies `set-option -g` NAME VALUE pairs, loads the plugin and
+# presses its key. The picker then asks for the passphrase before fzf starts.
 launch_picker_with() {
   start_tmux
+  while (($#)); do
+    tmux set-option -g "$1" "$2"
+    shift 2
+  done
   load_plugin
   attach_client
   launch_picker
@@ -52,6 +56,15 @@ unlock_and_paste() {
 @test "a locked key asks for its passphrase in the picker before listing" {
   launch_picker_with
   wait_for_screen 'Passphrase'
+
+  unlock_and_paste
+}
+
+@test "with @pass-popup a locked key asks in the popup without zooming" {
+  launch_picker_with @pass-popup on
+  wait_for_screen 'Passphrase'
+  run tmux display-message -p -t "$TARGET_PANE" '#{window_zoomed_flag}'
+  assert_output 0
 
   unlock_and_paste
 }

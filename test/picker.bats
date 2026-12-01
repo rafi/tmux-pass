@@ -42,6 +42,40 @@ filter() {
   wait_for_screen "$2"
 }
 
+@test "@pass-popup opens the picker in a popup and types the password" {
+  open_picker_with @pass-popup on
+  if has_modal_panes; then
+    run tmux list-panes -t test -F '#{pane_modal_flag}'
+    assert_output "$(printf '0\n1')"
+  else
+    run tmux list-panes -t test -F '#{pane_id}'
+    assert_output "$TARGET_PANE"
+  fi
+  filter github 1/2
+  press Enter
+
+  wait_for_picker_close
+  wait_for_pane "$TARGET_PANE" 'gh-s3cret'
+}
+
+@test "@pass-popup closes the popup on esc without typing anything" {
+  open_picker_with @pass-popup on
+  press Escape
+
+  wait_for_picker_close
+  run pane_text "$TARGET_PANE"
+  assert_output ''
+}
+
+@test "@pass-popup closes the popup after pasting when remain-on-exit is on" {
+  open_picker_with @pass-popup on remain-on-exit on
+  filter github 1/2
+  press Enter
+
+  wait_for_pane "$TARGET_PANE" 'gh-s3cret'
+  wait_for_picker_close
+}
+
 @test "enter types the selected password into the original pane" {
   open_picker_with
   filter github 1/2
