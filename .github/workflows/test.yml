@@ -6,8 +6,14 @@ on:
 
 jobs:
   test:
+    name: test (tmux ${{ matrix.tmux }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest supported tmux, the distro's, and the newest release.
+        tmux: ['3.2a', distro, '3.8']
     steps:
       - uses: actions/checkout@v7
       - name: Install dependencies
@@ -17,9 +23,24 @@ jobs:
             bats bats-assert bats-support fzf oathtool pass \
             pass-extension-otp pinentry-curses shellcheck sway tmux \
             wl-clipboard xclip xvfb
+      - name: Build tmux ${{ matrix.tmux }}
+        if: matrix.tmux != 'distro'
+        env:
+          VERSION: ${{ matrix.tmux }}
+        run: |
+          sudo apt-get install -y --no-install-recommends \
+            bison build-essential libevent-dev libncurses-dev pkg-config
+          curl -fsSL "https://github.com/tmux/tmux/releases/download/$VERSION/tmux-$VERSION.tar.gz" | tar xz
+          cd "tmux-$VERSION"
+          ./configure --prefix="$HOME/tmux" CFLAGS='-std=gnu99 -O2'
+          make -j"$(nproc)"
+          make install
+          echo "$HOME/tmux/bin" >>"$GITHUB_PATH"
       - name: Shellcheck
         run: ./test/shellcheck.sh
       - name: Tests
         env:
           BATS_TEST_TIMEOUT: 60
-        run: bats --timing test/
+        run: |
+          tmux -V
+          bats --timing test/
