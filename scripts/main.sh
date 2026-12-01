@@ -210,5 +210,7 @@ main() {
 
 # Tests source this file to call its functions without opening the picker.
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  # The picker pane closes when done, even if the user keeps exited panes.
+  tmux set-option -p -t "$TMUX_PANE" remain-on-exit off
   main "$@"
 fi

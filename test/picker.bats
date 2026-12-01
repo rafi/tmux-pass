@@ -63,6 +63,15 @@ filter() {
   wait_for_pane "$TARGET_PANE" '^-123456$'
 }
 
+@test "the picker closes after pasting when remain-on-exit is on" {
+  open_picker_with remain-on-exit on
+  filter github 1/2
+  tmux send-keys -t "$PICKER_PANE" Enter
+
+  wait_for_pane "$TARGET_PANE" 'gh-s3cret'
+  wait_for_picker_close
+}
+
 @test "alt-enter types the selected username into the original pane" {
   open_picker_with
   filter gitlab 1/2
