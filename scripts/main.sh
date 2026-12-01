@@ -77,8 +77,7 @@ get_login() {
 
   for candidate in $keys; do
     match=$(pass show "${1}" | grep -i "$candidate" | cut -d ':' -f 2 | xargs)
-
-    if [[ ! -z $match ]]; then break; fi
+    test -n "$match" && break
   done
 
   echo "$match"
@@ -97,11 +96,11 @@ main() {
   local preview_hidden
   local preview_cmd
 
-  if [[ "x$OPT_HIDE_PREVIEW" == "xon" ]]; then
+  if [ "$OPT_HIDE_PREVIEW" = "on" ]; then
     preview_hidden='--preview-window=hidden'
   fi
 
-  if [[ "x$OPT_HIDE_PW_FROM_PREVIEW" == "xon" ]]; then
+  if [ "$OPT_HIDE_PW_FROM_PREVIEW" = "on" ]; then
     preview_cmd='pass show {} | tail -n+2'
   else
     preview_cmd='pass show {}'
@@ -111,7 +110,7 @@ main() {
   items="$(get_items)"
   spinner_stop
 
-  sel="$(echo "$items" | \
+  sel="$(echo "$items" |
     fzf \
       --inline-info --no-multi \
       --tiebreak=begin \
@@ -129,48 +128,48 @@ main() {
     exit
   fi
 
-  key=$(head -1 <<< "$sel")
-  text=$(tail -n +2 <<< "$sel")
+  key=$(head -1 <<<"$sel")
+  text=$(tail -n +2 <<<"$sel")
 
   case $key in
 
-    enter)
-      spinner_start "Fetching password"
-      passwd="$(get_password "$text")"
-      spinner_stop
+  enter)
+    spinner_start "Fetching password"
+    passwd="$(get_password "$text")"
+    spinner_stop
 
-      if [[ "$OPT_COPY_TO_CLIPBOARD" == "on" ]]; then
-        copy_to_clipboard "$passwd"
-        clear_clipboard 30
-      else
-        tmux send-keys -t "$ACTIVE_PANE" -- "$passwd"
-      fi
-      ;;
+    if [ "$OPT_COPY_TO_CLIPBOARD" = "on" ]; then
+      copy_to_clipboard "$passwd"
+      clear_clipboard 30
+    else
+      tmux send-keys -t "$ACTIVE_PANE" -- "$passwd"
+    fi
+    ;;
 
-    alt-enter)
-      spinner_start "Fetching username"
-      login="$(get_login "$text")"
-      spinner_stop
+  alt-enter)
+    spinner_start "Fetching username"
+    login="$(get_login "$text")"
+    spinner_stop
 
-      if [[ "$OPT_COPY_TO_CLIPBOARD" == "on" ]]; then
-        copy_to_clipboard "$login"
-      else
-        tmux send-keys -t "$ACTIVE_PANE" -- "$login"
-      fi
-      ;;
+    if [ "$OPT_COPY_TO_CLIPBOARD" = "on" ]; then
+      copy_to_clipboard "$login"
+    else
+      tmux send-keys -t "$ACTIVE_PANE" -- "$login"
+    fi
+    ;;
 
-    alt-space)
-      spinner_start "Fetching otp"
-      otp="$(get_otp "$text")"
-      spinner_stop
+  alt-space)
+    spinner_start "Fetching otp"
+    otp="$(get_otp "$text")"
+    spinner_stop
 
-      if [[ "$OPT_COPY_TO_CLIPBOARD" == "on" ]]; then
-        copy_to_clipboard "$otp"
-        clear_clipboard 30
-      else
-        tmux send-keys -t "$ACTIVE_PANE" -- "$otp"
-      fi
-      ;;
+    if [ "$OPT_COPY_TO_CLIPBOARD" = "on" ]; then
+      copy_to_clipboard "$otp"
+      clear_clipboard 30
+    else
+      tmux send-keys -t "$ACTIVE_PANE" -- "$otp"
+    fi
+    ;;
 
     ctrl-e)
       pass edit "$text"
