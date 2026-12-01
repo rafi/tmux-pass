@@ -170,6 +170,20 @@ To disable spinner:
 set -g @pass-enable-spinner off
 ```
 
+## Development
+
+Lint and run the tests:
+
+```bash
+./test/shellcheck.sh
+bats test/
+```
+
+The tests need [bats](https://github.com/bats-core/bats-core) with
+bats-support and bats-assert, plus shellcheck, gpg, pass, tmux 3.4+ and fzf.
+They drive the plugin in a separate tmux server with a throwaway gpg key and
+password store, so your own session, keys and passwords are left alone.
+
 ## Acknowledgements
 
 This plugin is inspired by [tmux-1password](https://github.com/yardnsm/tmux-1password).

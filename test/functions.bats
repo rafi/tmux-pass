@@ -1,0 +1,135 @@
+#!/usr/bin/env bats
+
+load test_helper
+
+setup_file() {
+  setup_gpg
+}
+
+teardown_file() {
+  teardown_gpg
+}
+
+setup() {
+  setup_sandbox
+  setup_store
+  start_tmux
+}
+
+teardown() {
+  teardown_sandbox
+}
+
+source_main() {
+  # shellcheck source=scripts/main.sh
+  source "$REPO_DIR/scripts/main.sh"
+}
+
+@test "get_items lists entries sorted, without the .gpg suffix" {
+  add_entry web/github.com pw
+  add_entry email/work pw
+  add_entry bank pw
+  source_main
+
+  run get_items
+
+  assert_success
+  assert_output "$(printf '%s\n' bank email/work web/github.com)"
+}
+
+@test "get_items prints nothing for an empty store" {
+  source_main
+
+  run get_items
+
+  assert_success
+  assert_output ''
+}
+
+@test "get_password prints only the first line" {
+  add_entry site 'p4ss word' 'login: alice' 'url: https://example.com'
+  source_main
+
+  run get_password site
+
+  assert_output 'p4ss word'
+}
+
+@test "get_password keeps a leading dash" {
+  add_entry site '-n -e secret'
+  source_main
+
+  run get_password site
+
+  assert_output '-n -e secret'
+}
+
+@test "get_login reads the login field" {
+  add_entry site pw 'login: alice'
+  source_main
+
+  run get_login site
+
+  assert_output alice
+}
+
+@test "get_login reads the username field" {
+  add_entry site pw 'username: bob'
+  source_main
+
+  run get_login site
+
+  assert_output bob
+}
+
+@test "get_login matches the field name case-insensitively" {
+  add_entry site pw 'User: carol'
+  source_main
+
+  run get_login site
+
+  assert_output carol
+}
+
+@test "get_login prefers user over login" {
+  add_entry site pw 'login: second' 'user: first'
+  source_main
+
+  run get_login site
+
+  assert_output first
+}
+
+@test "get_login prints nothing without a username field" {
+  add_entry site pw 'url: https://example.com'
+  source_main
+
+  run get_login site
+
+  assert_output ''
+}
+
+@test "options fall back to their defaults when unset" {
+  source_main
+
+  assert_equal "$OPT_COPY_TO_CLIPBOARD" off
+  assert_equal "$OPT_HIDE_PREVIEW" off
+  assert_equal "$OPT_HIDE_PW_FROM_PREVIEW" off
+  assert_equal "$OPT_DISABLE_SPINNER" on
+  assert_equal "$OPT_KEY_PREVIEW_TOGGLE" tab
+}
+
+@test "options are read from tmux" {
+  tmux set-option -g @pass-copy-to-clipboard on
+  tmux set-option -g @pass-hide-preview on
+  tmux set-option -g @pass-hide-pw-from-preview on
+  tmux set-option -g @pass-enable-spinner off
+  tmux set-option -g @pass-key-preview-toggle ctrl-p
+  source_main
+
+  assert_equal "$OPT_COPY_TO_CLIPBOARD" on
+  assert_equal "$OPT_HIDE_PREVIEW" on
+  assert_equal "$OPT_HIDE_PW_FROM_PREVIEW" on
+  assert_equal "$OPT_DISABLE_SPINNER" off
+  assert_equal "$OPT_KEY_PREVIEW_TOGGLE" ctrl-p
+}

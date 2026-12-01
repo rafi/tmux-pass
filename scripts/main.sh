@@ -94,12 +94,17 @@ main() {
   local passwd
   local login
   local header="enter=paste, alt-enter=user, alt-space=otp, ctrl-e=edit, ctrl-d=delete"
-  local preview_hidden
-  local preview_toggle_key
   local preview_cmd
+  local -a fzf_opts=(
+    --no-multi
+    --tiebreak=begin
+    --inline-info
+    --bind=alt-enter:accept
+    '--expect=enter,ctrl-e,ctrl-d,ctrl-c,esc,alt-enter,alt-space'
+  )
 
   if [ "$OPT_HIDE_PREVIEW" = "on" ]; then
-    preview_hidden='--preview-window=hidden'
+    fzf_opts+=(--preview-window=hidden)
   fi
 
   if [ "$OPT_HIDE_PW_FROM_PREVIEW" = "on" ]; then
@@ -109,7 +114,7 @@ main() {
   fi
 
   if [ -n "$OPT_KEY_PREVIEW_TOGGLE" ]; then
-    preview_toggle_key=--bind=$OPT_KEY_PREVIEW_TOGGLE:toggle-preview
+    fzf_opts+=(--bind="$OPT_KEY_PREVIEW_TOGGLE:toggle-preview")
     header="$header, $OPT_KEY_PREVIEW_TOGGLE=preview"
   fi
 
@@ -118,15 +123,7 @@ main() {
   spinner_stop
 
   sel="$(echo "$items" |
-    fzf \
-      --no-multi \
-      --tiebreak=begin \
-      --preview="$preview_cmd" \
-      $preview_toggle_key $preview_hidden \
-      --inline-info \
-      --header="$header" \
-      --bind=alt-enter:accept \
-      --expect=enter,ctrl-e,ctrl-d,ctrl-c,esc,alt-enter,alt-space)"
+    fzf "${fzf_opts[@]}" --preview="$preview_cmd" --header="$header")"
 
   if [ $? -gt 0 ]; then
     echo "error: unable to complete command - check/report errors above"
@@ -191,4 +188,7 @@ main() {
   esac
 }
 
-main "$@"
+# Tests source this file to call its functions without opening the picker.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi
