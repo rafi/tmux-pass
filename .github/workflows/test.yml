@@ -14,7 +14,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            bats bats-assert bats-support fzf pass shellcheck tmux
+            bats bats-assert bats-support fzf oathtool pass \
+            pass-extension-otp shellcheck tmux xclip xvfb
       - name: Shellcheck
         run: ./test/shellcheck.sh
       - name: Tests

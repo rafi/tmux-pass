@@ -8,8 +8,8 @@ REPO_DIR="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
 
 # Point tmux, gpg and pass at the bats run directory as soon as a test file
 # loads. A failing setup must never leave a test talking to the user's own
-# tmux server, keyring or password store.
-unset TMUX
+# tmux server, keyring, password store or clipboard.
+unset TMUX DISPLAY WAYLAND_DISPLAY
 export TMUX_TMPDIR="${BATS_RUN_TMPDIR:?}"
 export GNUPGHOME="$BATS_RUN_TMPDIR/gnupg"
 export PASSWORD_STORE_DIR="$BATS_RUN_TMPDIR/store"
@@ -46,6 +46,25 @@ setup_store() {
 # Names the socket explicitly, so this can only ever stop the test's server.
 teardown_sandbox() {
   tmux -S "$TMUX_TMPDIR/tmux-$(id -u)/default" kill-server 2>/dev/null || true
+  if [[ -n "${XVFB_PID:-}" ]]; then
+    kill "$XVFB_PID"
+  fi
+}
+
+# Starts a private X server for clipboard tests. Xvfb picks a free display
+# number and writes it to fd 4. Call it before start_tmux, because tmux
+# run-shell jobs only see the environment the server started with.
+start_xvfb() {
+  local display_file="$BATS_TEST_TMPDIR/display"
+  Xvfb -displayfd 4 -nolisten tcp 4>"$display_file" >/dev/null 2>&1 3>&- &
+  XVFB_PID=$!
+  wait_for_output "cat '$display_file'" '^[0-9]+$' >/dev/null
+  DISPLAY=":$(cat "$display_file")"
+  export DISPLAY
+}
+
+clipboard() {
+  xclip -out -selection clipboard 2>/dev/null
 }
 
 # add_entry NAME LINE... stores LINEs as the entry NAME.

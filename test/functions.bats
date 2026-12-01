@@ -73,6 +73,31 @@ source_main() {
   assert_output '-n -e secret'
 }
 
+@test "copy_to_clipboard copies the exact text" {
+  start_xvfb
+  source_main
+
+  copy_to_clipboard '-n s3cret' 3>&-
+
+  run clipboard
+  assert_output '-n s3cret'
+}
+
+@test "clear_clipboard empties the clipboard after the delay" {
+  # Restart tmux after Xvfb, so the clearing job runs with its DISPLAY.
+  teardown_sandbox
+  start_xvfb
+  start_tmux
+  printf s3cret | xclip -in -selection clipboard 3>&-
+  source_main
+
+  clear_clipboard 1
+
+  run clipboard
+  assert_output s3cret
+  wait_for_output 'clipboard | grep -c s3cret' '^0$'
+}
+
 @test "get_login reads the login field" {
   add_entry site pw 'login: alice'
   source_main

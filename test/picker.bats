@@ -64,6 +64,30 @@ filter() {
   refute_output --partial 'gl-s3cret'
 }
 
+@test "@pass-copy-to-clipboard copies the password instead of typing it" {
+  start_xvfb
+  open_picker_with @pass-copy-to-clipboard on
+  filter github 1/2
+  tmux send-keys -t "$PICKER_PANE" Enter
+
+  wait_for_picker_close
+  wait_for_output clipboard '^gh-s3cret$'
+  run pane_text "$TARGET_PANE"
+  assert_output ''
+}
+
+@test "@pass-copy-to-clipboard copies the username instead of typing it" {
+  start_xvfb
+  open_picker_with @pass-copy-to-clipboard on
+  filter gitlab 1/2
+  tmux send-keys -t "$PICKER_PANE" M-Enter
+
+  wait_for_picker_close
+  wait_for_output clipboard '^tanuki$'
+  run pane_text "$TARGET_PANE"
+  assert_output ''
+}
+
 @test "esc closes the picker without typing anything" {
   open_picker_with
   tmux send-keys -t "$PICKER_PANE" Escape
