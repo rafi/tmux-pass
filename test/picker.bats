@@ -172,7 +172,7 @@ assert_popup() {
 }
 
 @test "@pass-copy-to-clipboard copies the password and clears it later" {
-  start_xvfb
+  use_system_clipboard
   open_picker_with @pass-copy-to-clipboard on @pass-clipboard-clear-seconds 1
   filter github 1/2
   press Enter
@@ -198,7 +198,7 @@ assert_popup() {
 }
 
 @test "@pass-copy-to-clipboard copies the username instead of typing it" {
-  start_xvfb
+  use_system_clipboard
   open_picker_with @pass-copy-to-clipboard on
   filter gitlab 1/2
   press M-Enter

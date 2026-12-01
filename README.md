@@ -236,10 +236,12 @@ bats test/
 
 The tests need [bats](https://github.com/bats-core/bats-core) with
 bats-support and bats-assert, plus shellcheck, gpg, pinentry-curses, pass,
-pass-otp, oathtool, tmux 3.2+, fzf, xclip, Xvfb, wl-clipboard and sway.
+pass-otp, oathtool, tmux 3.2+ and fzf. On Linux they also need xclip, Xvfb,
+wl-clipboard and sway, and test xsel when it is installed.
 They drive the plugin in a separate tmux server, X display and headless sway
 with a throwaway gpg key and password store, so your own session, clipboard,
-keys and passwords are left alone.
+keys and passwords are left alone. macOS has no private clipboard, so the
+clipboard tests there only run on CI.
 
 ## Acknowledgements
 

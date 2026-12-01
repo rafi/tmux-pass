@@ -87,7 +87,7 @@ source_main() {
 }
 
 @test "copy_to_clipboard copies the exact text" {
-  start_xvfb
+  use_system_clipboard
   source_main
 
   (copy_to_clipboard '-n s3cret') 3>&-
@@ -96,12 +96,40 @@ source_main() {
   assert_output '-n s3cret'
 }
 
-@test "clear_clipboard empties the clipboard after the delay" {
-  # Restart tmux after Xvfb, so the clearing job runs with its DISPLAY.
-  teardown_sandbox
+@test "the X clipboard is served by xsel when it is installed" {
+  if ! command -v xsel >/dev/null; then
+    skip "xsel is not installed"
+  fi
   start_xvfb
+  source_main
+
+  (copy_to_clipboard s3cret) 3>&-
+
+  x_clipboard_owner xsel
+  run clipboard
+  assert_output s3cret
+}
+
+@test "the X clipboard is served by xclip when xsel is missing" {
+  if command -v xsel >/dev/null; then
+    skip "xsel is installed and takes precedence"
+  fi
+  start_xvfb
+  source_main
+
+  (copy_to_clipboard s3cret) 3>&-
+
+  x_clipboard_owner xclip
+  run clipboard
+  assert_output s3cret
+}
+
+@test "clear_clipboard empties the clipboard after the delay" {
+  # Restart tmux after the clipboard setup, so the clearing job sees DISPLAY.
+  teardown_sandbox
+  use_system_clipboard
   start_tmux
-  printf s3cret | xclip -in -selection clipboard 3>&-
+  set_clipboard s3cret
   source_main
 
   clear_clipboard 1

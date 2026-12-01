@@ -22,7 +22,7 @@ unset FZF_DEFAULT_OPTS FZF_DEFAULT_OPTS_FILE FZF_DEFAULT_COMMAND
 setup_gpg() {
   export GNUPGHOME="$BATS_FILE_TMPDIR/gnupg"
   mkdir -m 700 "$GNUPGHOME"
-  echo 'pinentry-program /usr/bin/pinentry-curses' >"$GNUPGHOME/gpg-agent.conf"
+  echo "pinentry-program $(command -v pinentry-curses)" >"$GNUPGHOME/gpg-agent.conf"
   gpg --batch --quiet --pinentry-mode loopback --passphrase "${1:-}" \
     --quick-gen-key 'tmux-pass test <test@example.invalid>' default default never
   GPG_KEY="$(gpg --list-keys --with-colons | awk -F: '$1 == "fpr" { print $10; exit }')"
@@ -57,10 +57,19 @@ teardown_sandbox() {
   fi
 }
 
+# Skips the test unless it runs on Linux, where it can start private X and
+# Wayland servers.
+require_linux() {
+  if [[ "$(uname)" != "Linux" ]]; then
+    skip "needs a private X or Wayland server, Linux only"
+  fi
+}
+
 # Starts a private X server for clipboard tests. Xvfb picks a free display
 # number and writes it to fd 4. Call it before start_tmux, because tmux
 # run-shell jobs only see the environment the server started with.
 start_xvfb() {
+  require_linux
   local display_file="$BATS_TEST_TMPDIR/display"
   Xvfb -displayfd 4 -nolisten tcp 4>"$display_file" >/dev/null 2>&1 3>&- &
   XVFB_PID=$!
@@ -75,6 +84,7 @@ start_xvfb() {
 # lets it run without a login session, as on CI runners. Call it before
 # start_tmux, like start_xvfb.
 start_wayland() {
+  require_linux
   export XDG_RUNTIME_DIR="$BATS_TEST_TMPDIR/runtime"
   mkdir -m 700 "$XDG_RUNTIME_DIR"
   echo 'xwayland disable' >"$BATS_TEST_TMPDIR/sway.conf"
@@ -87,13 +97,51 @@ start_wayland() {
   export WAYLAND_DISPLAY
 }
 
+# Prepares the clipboard the plugin uses without Wayland: a private X server on
+# Linux, the system pasteboard on macOS. macOS has no private pasteboard, so
+# those tests only run on CI, never on a developer's own clipboard.
+use_system_clipboard() {
+  if [[ "$(uname)" == "Darwin" ]]; then
+    if [[ "${CI:-}" != "true" ]]; then
+      skip "would overwrite your macOS clipboard, runs on CI only"
+    fi
+  else
+    start_xvfb
+  fi
+}
+
 # Prints the clipboard of whichever display server the test started.
 clipboard() {
-  if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+  if [[ "$(uname)" == "Darwin" ]]; then
+    pbpaste
+  elif [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
     wl-paste --no-newline 2>/dev/null
   else
     xclip -out -selection clipboard 2>/dev/null
   fi
+}
+
+# set_clipboard TEXT puts TEXT on the clipboard that clipboard() reads.
+set_clipboard() {
+  if [[ "$(uname)" == "Darwin" ]]; then
+    printf '%s' "$1" | pbcopy
+  elif [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+    printf '%s' "$1" | wl-copy 3>&-
+  else
+    printf '%s' "$1" | xclip -in -selection clipboard 3>&-
+  fi
+}
+
+# x_clipboard_owner TOOL succeeds when a TOOL process serves the clipboard of
+# the test's X display, not one of the user's own displays.
+x_clipboard_owner() {
+  local pid
+  for pid in $(pgrep -x "$1"); do
+    if tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null | grep -qx "DISPLAY=$DISPLAY"; then
+      return 0
+    fi
+  done
+  return 1
 }
 
 # Secret of the TOTP entries the OTP tests store.
@@ -204,7 +252,7 @@ wait_for_pane() {
 # is left, so a picker pane kept open by remain-on-exit counts as open.
 wait_for_picker_close() {
   wait_for_output 'screen_text | grep -c enter=paste' '^0$' >/dev/null
-  wait_for_output 'tmux list-panes -t test | wc -l' '^1$' >/dev/null
+  wait_for_output 'tmux list-panes -t test | wc -l' '^ *1$' >/dev/null
 }
 
 pane_text() {
