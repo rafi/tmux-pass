@@ -118,6 +118,33 @@ source_main() {
   assert_output ''
 }
 
+@test "get_login never returns the password line" {
+  add_entry site 'superuser1' 'url: https://example.com'
+  source_main
+
+  run get_login site
+
+  assert_output ''
+}
+
+@test "get_login ignores fields whose value mentions login" {
+  add_entry site pw 'url: https://login.example.com'
+  source_main
+
+  run get_login site
+
+  assert_output ''
+}
+
+@test "get_login keeps quotes and colons in the value" {
+  add_entry site pw "user: o'brien:admin"
+  source_main
+
+  run get_login site
+
+  assert_output "o'brien:admin"
+}
+
 @test "options fall back to their defaults when unset" {
   source_main
 

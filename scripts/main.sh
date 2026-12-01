@@ -72,16 +72,30 @@ get_otp() {
   pass otp "${1}" | head -n1
 }
 
+# Prints the value of the first user, login or username field, in that order.
+# Only "name: value" lines after the password line count, and the value
+# keeps any further colons.
 get_login() {
-  local keys="user login username"
-  local match
-
-  for candidate in $keys; do
-    match=$(pass show "${1}" | grep -i "$candidate" | cut -d ':' -f 2 | xargs)
-    test -n "$match" && break
-  done
-
-  echo "$match"
+  pass show "${1}" | awk '
+    NR == 1 { next }
+    {
+      i = index($0, ":")
+      if (!i) next
+      name = tolower(substr($0, 1, i - 1))
+      value = substr($0, i + 1)
+      gsub(/^[ \t]+|[ \t]+$/, "", name)
+      gsub(/^[ \t]+|[ \t]+$/, "", value)
+      if (value != "" && !(name in fields)) fields[name] = value
+    }
+    END {
+      n = split("user login username", names, " ")
+      for (j = 1; j <= n; j++) {
+        if (names[j] in fields) {
+          print fields[names[j]]
+          exit
+        }
+      }
+    }'
 }
 
 # ------------------------------------------------------------------------------
