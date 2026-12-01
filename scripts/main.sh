@@ -171,13 +171,15 @@ main() {
     fi
     ;;
 
-    ctrl-e)
-      pass edit "$text"
-      ;;
+  ctrl-e)
+    pass edit "$text" || true
+    main "$@"
+    ;;
 
-    ctrl-d)
-      pass rm "$text"
-      ;;
+  ctrl-d)
+    pass rm "$text"
+    main "$@"
+    ;;
 
   esac
 }
