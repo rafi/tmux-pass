@@ -67,6 +67,16 @@ clipboard() {
   xclip -out -selection clipboard 2>/dev/null
 }
 
+# Secret of the TOTP entries the OTP tests store.
+OTP_SECRET=JBSWY3DPEHPK3PXP
+# shellcheck disable=SC2034 # Read by the test files.
+OTP_URI="otpauth://totp/test?secret=$OTP_SECRET"
+
+# Prints the TOTP code for OTP_SECRET at the current time.
+otp_code() {
+  oathtool --totp --base32 "$OTP_SECRET"
+}
+
 # add_entry NAME LINE... stores LINEs as the entry NAME.
 add_entry() {
   local name="$1"

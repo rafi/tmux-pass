@@ -73,6 +73,19 @@ source_main() {
   assert_output '-n -e secret'
 }
 
+@test "get_otp prints the current code" {
+  add_entry site pw "$OTP_URI"
+  source_main
+  local before after
+  before="$(otp_code)"
+
+  run get_otp site
+
+  after="$(otp_code)"
+  assert_success
+  assert_regex "$output" "^($before|$after)\$"
+}
+
 @test "copy_to_clipboard copies the exact text" {
   start_xvfb
   source_main

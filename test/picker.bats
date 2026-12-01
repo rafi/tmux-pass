@@ -64,6 +64,21 @@ filter() {
   refute_output --partial 'gl-s3cret'
 }
 
+@test "alt-space types the current OTP code into the original pane" {
+  add_entry web/otp.example 'otp-s3cret' "$OTP_URI"
+  open_picker_with
+  filter otp.ex 1/3
+  local before after
+  before="$(otp_code)"
+  tmux send-keys -t "$PICKER_PANE" M-Space
+
+  wait_for_picker_close
+  wait_for_pane "$TARGET_PANE" '[0-9]{6}'
+  after="$(otp_code)"
+  run pane_text "$TARGET_PANE"
+  assert_regex "$output" "^($before|$after)\$"
+}
+
 @test "@pass-copy-to-clipboard copies the password instead of typing it" {
   start_xvfb
   open_picker_with @pass-copy-to-clipboard on
