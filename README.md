@@ -2,7 +2,10 @@
 
 > Quick password-store browser with preview using fzf in tmux.
 
-![tmux-pass preview](http://rafi.io/img/project/tmux-pass/preview.gif)
+[![tests](https://github.com/rafi/tmux-pass/actions/workflows/test.yml/badge.svg)](https://github.com/rafi/tmux-pass/actions/workflows/test.yml)
+[![License: GNU](https://img.shields.io/badge/License-GNU-green.svg)](./COPYING)
+
+![tmux-pass preview](https://raw.githubusercontent.com/rafi/assets/master/repo/tmux-pass/preview.gif)
 
 ## Features
 
