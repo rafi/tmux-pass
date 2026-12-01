@@ -13,6 +13,7 @@ OPT_HIDE_PREVIEW="$(get_tmux_option "@pass-hide-preview" "off")"
 OPT_HIDE_PW_FROM_PREVIEW="$(get_tmux_option "@pass-hide-pw-from-preview" "off")"
 OPT_DISABLE_SPINNER="$(get_tmux_option "@pass-enable-spinner" "on")"
 OPT_KEY_PREVIEW_TOGGLE="$(get_tmux_option "@pass-key-preview-toggle" "tab")"
+OPT_CLIPBOARD_CLEAR_SECONDS="$(get_tmux_option "@pass-clipboard-clear-seconds" "30")"
 
 spinner_pid=""
 
@@ -163,7 +164,7 @@ main() {
 
     if [ "$OPT_COPY_TO_CLIPBOARD" = "on" ]; then
       copy_to_clipboard "$passwd"
-      clear_clipboard 30
+      clear_clipboard "$OPT_CLIPBOARD_CLEAR_SECONDS"
     else
       tmux send-keys -t "$ACTIVE_PANE" -- "$passwd"
     fi
@@ -188,7 +189,7 @@ main() {
 
     if [ "$OPT_COPY_TO_CLIPBOARD" = "on" ]; then
       copy_to_clipboard "$otp"
-      clear_clipboard 30
+      clear_clipboard "$OPT_CLIPBOARD_CLEAR_SECONDS"
     else
       tmux send-keys -t "$ACTIVE_PANE" -- "$otp"
     fi

@@ -191,6 +191,7 @@ source_main() {
   assert_equal "$OPT_HIDE_PW_FROM_PREVIEW" off
   assert_equal "$OPT_DISABLE_SPINNER" on
   assert_equal "$OPT_KEY_PREVIEW_TOGGLE" tab
+  assert_equal "$OPT_CLIPBOARD_CLEAR_SECONDS" 30
 }
 
 @test "options are read from tmux" {
@@ -199,6 +200,7 @@ source_main() {
   tmux set-option -g @pass-hide-pw-from-preview on
   tmux set-option -g @pass-enable-spinner off
   tmux set-option -g @pass-key-preview-toggle ctrl-p
+  tmux set-option -g @pass-clipboard-clear-seconds 5
   source_main
 
   assert_equal "$OPT_COPY_TO_CLIPBOARD" on
@@ -206,4 +208,5 @@ source_main() {
   assert_equal "$OPT_HIDE_PW_FROM_PREVIEW" on
   assert_equal "$OPT_DISABLE_SPINNER" off
   assert_equal "$OPT_KEY_PREVIEW_TOGGLE" ctrl-p
+  assert_equal "$OPT_CLIPBOARD_CLEAR_SECONDS" 5
 }

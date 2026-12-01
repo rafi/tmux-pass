@@ -79,14 +79,15 @@ filter() {
   assert_regex "$output" "^($before|$after)\$"
 }
 
-@test "@pass-copy-to-clipboard copies the password instead of typing it" {
+@test "@pass-copy-to-clipboard copies the password and clears it later" {
   start_xvfb
-  open_picker_with @pass-copy-to-clipboard on
+  open_picker_with @pass-copy-to-clipboard on @pass-clipboard-clear-seconds 1
   filter github 1/2
   tmux send-keys -t "$PICKER_PANE" Enter
 
   wait_for_picker_close
   wait_for_output clipboard '^gh-s3cret$'
+  wait_for_output 'clipboard | grep -c gh-s3cret' '^0$'
   run pane_text "$TARGET_PANE"
   assert_output ''
 }

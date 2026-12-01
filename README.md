@@ -65,6 +65,7 @@ you'll need to source again your `~/.tmux.conf` file.
 
 * [@pass-key](#pass-key)
 * [@pass-copy-to-clipboard](#pass-copy-to-clipboard)
+* [@pass-clipboard-clear-seconds](#pass-clipboard-clear-seconds)
 * [@pass-window-size](#pass-window-size)
 * [@pass-hide-pw-from-preview](#pass-hide-pw-from-preview)
 * [@pass-hide-preview](#pass-hide-preview)
@@ -98,6 +99,22 @@ For example:
 
 ```bash
 set -g @pass-copy-to-clipboard on
+```
+
+### @pass-clipboard-clear-seconds
+
+```
+default: 30
+```
+
+Seconds until a password or OTP code copied with
+[@pass-copy-to-clipboard](#pass-copy-to-clipboard) is cleared from the
+clipboard.
+
+For example:
+
+```bash
+set -g @pass-clipboard-clear-seconds 10
 ```
 
 ### @pass-window-size
