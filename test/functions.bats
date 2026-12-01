@@ -111,6 +111,42 @@ source_main() {
   wait_for_output 'clipboard | grep -c s3cret' '^0$'
 }
 
+@test "copy_to_clipboard copies the exact text on Wayland" {
+  start_wayland
+  source_main
+
+  (copy_to_clipboard '-n s3cret') 3>&-
+
+  run clipboard
+  assert_output '-n s3cret'
+}
+
+@test "copy_to_clipboard prefers Wayland when X runs too" {
+  start_xvfb
+  start_wayland
+  source_main
+
+  (copy_to_clipboard s3cret) 3>&-
+
+  run wl-paste --no-newline
+  assert_output s3cret
+}
+
+@test "clear_clipboard empties the Wayland clipboard after the delay" {
+  # Restart tmux after sway, so the clearing job runs with its WAYLAND_DISPLAY.
+  teardown_sandbox
+  start_wayland
+  start_tmux
+  printf s3cret | wl-copy 3>&-
+  source_main
+
+  clear_clipboard 1
+
+  run clipboard
+  assert_output s3cret
+  wait_for_output 'clipboard | grep -c s3cret' '^0$'
+}
+
 @test "get_login reads the login field" {
   add_entry site pw 'login: alice'
   source_main

@@ -92,6 +92,19 @@ filter() {
   assert_output ''
 }
 
+@test "@pass-copy-to-clipboard copies to the Wayland clipboard" {
+  start_wayland
+  open_picker_with @pass-copy-to-clipboard on @pass-clipboard-clear-seconds 1
+  filter github 1/2
+  tmux send-keys -t "$PICKER_PANE" Enter
+
+  wait_for_picker_close
+  wait_for_output clipboard '^gh-s3cret$'
+  wait_for_output 'clipboard | grep -c gh-s3cret' '^0$'
+  run pane_text "$TARGET_PANE"
+  assert_output ''
+}
+
 @test "@pass-copy-to-clipboard copies the username instead of typing it" {
   start_xvfb
   open_picker_with @pass-copy-to-clipboard on

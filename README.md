@@ -11,7 +11,7 @@
 
 - Browse your password-store using fzf
 - Preview password in a tmux split (optional)
-- Detects pbcopy (macOS), xclip or xsel (Linux)
+- Detects pbcopy (macOS), wl-copy (Wayland), xclip or xsel (X11)
 - Copy password (<kbd>Enter</kbd>)
 - Copy username (<kbd>Alt</kbd>-<kbd>Enter</kbd>)
 - OTP support (<kbd>Alt</kbd>-<kbd>Space</kbd>)
@@ -201,10 +201,10 @@ bats test/
 
 The tests need [bats](https://github.com/bats-core/bats-core) with
 bats-support and bats-assert, plus shellcheck, gpg, pass, pass-otp, oathtool,
-tmux 3.4+, fzf, xclip and Xvfb.
-They drive the plugin in a separate tmux server and X display with a throwaway
-gpg key and password store, so your own session, clipboard, keys and passwords
-are left alone.
+tmux 3.4+, fzf, xclip, Xvfb, wl-clipboard and sway.
+They drive the plugin in a separate tmux server, X display and headless sway
+with a throwaway gpg key and password store, so your own session, clipboard,
+keys and passwords are left alone.
 
 ## Acknowledgements
 

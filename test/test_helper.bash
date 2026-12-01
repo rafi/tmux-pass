@@ -49,6 +49,9 @@ teardown_sandbox() {
   if [[ -n "${XVFB_PID:-}" ]]; then
     kill "$XVFB_PID"
   fi
+  if [[ -n "${SWAY_PID:-}" ]]; then
+    kill "$SWAY_PID"
+  fi
 }
 
 # Starts a private X server for clipboard tests. Xvfb picks a free display
@@ -63,8 +66,31 @@ start_xvfb() {
   export DISPLAY
 }
 
+# Starts a headless sway as a private Wayland server for clipboard tests. Its
+# socket goes into a runtime directory of the test's own. Sway offers the
+# data-control protocol that wl-copy needs without a window. The noop seat
+# lets it run without a login session, as on CI runners. Call it before
+# start_tmux, like start_xvfb.
+start_wayland() {
+  export XDG_RUNTIME_DIR="$BATS_TEST_TMPDIR/runtime"
+  mkdir -m 700 "$XDG_RUNTIME_DIR"
+  echo 'xwayland disable' >"$BATS_TEST_TMPDIR/sway.conf"
+  LIBSEAT_BACKEND=noop WLR_BACKENDS=headless WLR_RENDERER=pixman \
+    WLR_LIBINPUT_NO_DEVICES=1 sway --config "$BATS_TEST_TMPDIR/sway.conf" \
+    >"$BATS_TEST_TMPDIR/sway.log" 2>&1 3>&- &
+  SWAY_PID=$!
+  WAYLAND_DISPLAY="$(wait_for_output "ls '$XDG_RUNTIME_DIR'" '^wayland-[0-9]+$' |
+    grep -E '^wayland-[0-9]+$')"
+  export WAYLAND_DISPLAY
+}
+
+# Prints the clipboard of whichever display server the test started.
 clipboard() {
-  xclip -out -selection clipboard 2>/dev/null
+  if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+    wl-paste --no-newline 2>/dev/null
+  else
+    xclip -out -selection clipboard 2>/dev/null
+  fi
 }
 
 # Secret of the TOTP entries the OTP tests store.
