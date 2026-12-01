@@ -13,7 +13,7 @@
 - Copy username (<kbd>Alt</kbd>-<kbd>Enter</kbd>)
 - OTP support (<kbd>Alt</kbd>-<kbd>Space</kbd>)
 - Edit (<kbd>Ctrl</kbd>-<kbd>e</kbd>) and Delete (<kbd>Ctrl</kbd>-<kbd>d</kbd>)
-- Toggle password preview (<kbd>Tab</kbd>)
+- Toggle password preview (<kbd>Tab</kbd>, configurable)
 
 ## Install
 
@@ -65,6 +65,7 @@ you'll need to source again your `~/.tmux.conf` file.
 * [@pass-window-size](#pass-window-size)
 * [@pass-hide-pw-from-preview](#pass-hide-pw-from-preview)
 * [@pass-hide-preview](#pass-hide-preview)
+* [@pass-key-preview-toggle](#pass-key-preview-toggle)
 * [@pass-enable-spinner](#pass-enable-spinner)
 
 ### @pass-key
@@ -139,6 +140,20 @@ For example:
 
 ```bash
 set -g @pass-hide-preview on
+```
+
+### @pass-key-preview-toggle
+
+```
+default: tab
+```
+
+fzf key that toggles the preview pane.
+
+For example:
+
+```bash
+set -g @pass-key-preview-toggle ctrl-p
 ```
 
 ### @pass-enable-spinner

@@ -12,6 +12,7 @@ OPT_COPY_TO_CLIPBOARD="$(get_tmux_option "@pass-copy-to-clipboard" "off")"
 OPT_HIDE_PREVIEW="$(get_tmux_option "@pass-hide-preview" "off")"
 OPT_HIDE_PW_FROM_PREVIEW="$(get_tmux_option "@pass-hide-pw-from-preview" "off")"
 OPT_DISABLE_SPINNER="$(get_tmux_option "@pass-enable-spinner" "on")"
+OPT_KEY_PREVIEW_TOGGLE="$(get_tmux_option "@pass-key-preview-toggle" "tab")"
 
 spinner_pid=""
 
@@ -92,8 +93,9 @@ main() {
   local sel
   local passwd
   local login
-  local header='enter=paste, alt-enter=user, ctrl-e=edit, ctrl-d=delete, tab=preview, alt-space=otp'
+  local header="enter=paste, alt-enter=user, alt-space=otp, ctrl-e=edit, ctrl-d=delete"
   local preview_hidden
+  local preview_toggle_key
   local preview_cmd
 
   if [ "$OPT_HIDE_PREVIEW" = "on" ]; then
@@ -106,17 +108,22 @@ main() {
     preview_cmd='pass show {}'
   fi
 
+  if [ -n "$OPT_KEY_PREVIEW_TOGGLE" ]; then
+    preview_toggle_key=--bind=$OPT_KEY_PREVIEW_TOGGLE:toggle-preview
+    header="$header, $OPT_KEY_PREVIEW_TOGGLE=preview"
+  fi
+
   spinner_start "Fetching items"
   items="$(get_items)"
   spinner_stop
 
   sel="$(echo "$items" |
     fzf \
-      --inline-info --no-multi \
+      --no-multi \
       --tiebreak=begin \
       --preview="$preview_cmd" \
-      $preview_hidden \
-      --bind=tab:toggle-preview \
+      $preview_toggle_key $preview_hidden \
+      --inline-info \
       --header="$header" \
       --bind=alt-enter:accept \
       --expect=enter,ctrl-e,ctrl-d,ctrl-c,esc,alt-enter,alt-space)"
