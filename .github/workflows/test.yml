@@ -1,0 +1,19 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bats bats-assert bats-support fzf pass shellcheck tmux
+      - name: Shellcheck
+        run: ./test/shellcheck.sh
+      - name: Tests
+        run: bats --timing test/
