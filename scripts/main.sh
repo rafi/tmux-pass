@@ -60,7 +60,7 @@ spinner_stop() {
 
 get_items() {
   pushd "${PASSWORD_STORE_DIR:-$HOME/.password-store}" 1>/dev/null || exit 2
-  find . -type f -name '*.gpg' | sed 's/\.gpg//' | sed 's/^\.\///' | sort
+  find . -type f -name '*.gpg' | sed 's/\.gpg$//' | sed 's/^\.\///' | sort
   popd 1>/dev/null || exit 2
 }
 

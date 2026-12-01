@@ -46,6 +46,15 @@ source_main() {
   assert_output ''
 }
 
+@test "get_items keeps .gpg inside an entry name" {
+  add_entry www.gpg4win.org pw
+  source_main
+
+  run get_items
+
+  assert_output www.gpg4win.org
+}
+
 @test "get_password prints only the first line" {
   add_entry site 'p4ss word' 'login: alice' 'url: https://example.com'
   source_main
