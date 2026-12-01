@@ -14,6 +14,10 @@ jobs:
       matrix:
         # The oldest supported tmux, the distro's, and the newest release.
         tmux: ['3.2a', distro, '3.8']
+        include:
+          # The plugin prefers xsel over xclip, so only this job tests xsel.
+          - tmux: distro
+            xsel: xsel
     steps:
       - uses: actions/checkout@v7
       - name: Install dependencies
@@ -22,7 +26,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             bats bats-assert bats-support fzf oathtool pass \
             pass-extension-otp pinentry-curses shellcheck sway tmux \
-            wl-clipboard xclip xvfb
+            wl-clipboard xclip xvfb ${{ matrix.xsel }}
       - name: Build tmux ${{ matrix.tmux }}
         if: matrix.tmux != 'distro'
         env:
@@ -38,6 +42,29 @@ jobs:
           echo "$HOME/tmux/bin" >>"$GITHUB_PATH"
       - name: Shellcheck
         run: ./test/shellcheck.sh
+      - name: Tests
+        env:
+          BATS_TEST_TIMEOUT: 60
+        run: |
+          tmux -V
+          bats --timing test/
+
+  macos:
+    name: test (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 15
+    env:
+      # macOS caps socket paths at 104 bytes. gpg-agent and tmux sockets under
+      # the default $TMPDIR, a long /var/folders path, can exceed that.
+      TMPDIR: /tmp
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install dependencies
+        run: |
+          brew install bash bats-core fzf gnupg pass pass-otp pinentry tmux
+          git clone --depth 1 --branch v0.3.0 https://github.com/bats-core/bats-support "$HOME/bats/bats-support"
+          git clone --depth 1 --branch v2.2.4 https://github.com/bats-core/bats-assert "$HOME/bats/bats-assert"
+          echo "BATS_LIB_PATH=$HOME/bats" >>"$GITHUB_ENV"
       - name: Tests
         env:
           BATS_TEST_TIMEOUT: 60
