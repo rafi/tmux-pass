@@ -200,8 +200,8 @@ bats test/
 ```
 
 The tests need [bats](https://github.com/bats-core/bats-core) with
-bats-support and bats-assert, plus shellcheck, gpg, pass, pass-otp, oathtool,
-tmux 3.4+, fzf, xclip, Xvfb, wl-clipboard and sway.
+bats-support and bats-assert, plus shellcheck, gpg, pinentry-curses, pass,
+pass-otp, oathtool, tmux 3.4+, fzf, xclip, Xvfb, wl-clipboard and sway.
 They drive the plugin in a separate tmux server, X display and headless sway
 with a throwaway gpg key and password store, so your own session, clipboard,
 keys and passwords are left alone.

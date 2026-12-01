@@ -16,12 +16,14 @@ export PASSWORD_STORE_DIR="$BATS_RUN_TMPDIR/store"
 export SHELL=/bin/sh
 unset FZF_DEFAULT_OPTS FZF_DEFAULT_OPTS_FILE FZF_DEFAULT_COMMAND
 
-# Creates one passphrase-less key per test file, because key generation is
-# the slowest part of the setup.
+# setup_gpg [PASSPHRASE] creates one key per test file, because key generation
+# is the slowest part of the setup. A key with a passphrase is unlocked through
+# pinentry-curses, like a terminal-only setup does it.
 setup_gpg() {
   export GNUPGHOME="$BATS_FILE_TMPDIR/gnupg"
   mkdir -m 700 "$GNUPGHOME"
-  gpg --batch --quiet --passphrase '' \
+  echo 'pinentry-program /usr/bin/pinentry-curses' >"$GNUPGHOME/gpg-agent.conf"
+  gpg --batch --quiet --pinentry-mode loopback --passphrase "${1:-}" \
     --quick-gen-key 'tmux-pass test <test@example.invalid>' default default never
   GPG_KEY="$(gpg --list-keys --with-colons | awk -F: '$1 == "fpr" { print $10; exit }')"
   export GPG_KEY
@@ -138,11 +140,16 @@ press() {
   tmux send-keys -K -c "$CLIENT" "$@"
 }
 
-# Opens the picker with prefix + KEY and waits until fzf shows its header.
-open_picker() {
+# Presses prefix + KEY and sets PICKER_PANE once the picker's split exists.
+launch_picker() {
   press C-b "${1:-b}"
   PICKER_PANE="$(wait_for_output \
     "tmux list-panes -t test -F '#{pane_id}' | grep -vx -- '$TARGET_PANE'" .)"
+}
+
+# Opens the picker with prefix + KEY and waits until fzf shows its header.
+open_picker() {
+  launch_picker "$@"
   wait_for_pane "$PICKER_PANE" 'enter=paste'
 }
 

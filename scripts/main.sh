@@ -99,6 +99,38 @@ get_login() {
     }'
 }
 
+# Decrypts the first entry, so a locked key asks for its passphrase now. fzf
+# runs previews without a terminal, where pinentry-curses cannot prompt. The
+# first try fails fast instead of prompting, so the pane only zooms to fit the
+# prompt when the key is locked.
+unlock_key() {
+  local first="${1%%$'\n'*}"
+  if [ -z "$first" ]; then
+    return
+  fi
+  if PASSWORD_STORE_GPG_OPTS="${PASSWORD_STORE_GPG_OPTS:-} --pinentry-mode error" \
+    pass show "$first" &>/dev/null; then
+    return
+  fi
+  zoom_pane
+  pass show "$first" >/dev/null
+  zoom_pane
+}
+
+# Toggles zoom of the picker pane. tmux resizes the pane's terminal shortly
+# after resize-pane returns, so wait until its size changed.
+zoom_pane() {
+  local size
+  size="$(stty size)"
+  tmux resize-pane -Z -t "$TMUX_PANE"
+  for _ in {1..20}; do
+    if [ "$(stty size)" != "$size" ]; then
+      return
+    fi
+    sleep 0.1
+  done
+}
+
 # ------------------------------------------------------------------------------
 
 main() {
@@ -136,6 +168,7 @@ main() {
   spinner_start "Fetching items"
   items="$(get_items)"
   spinner_stop
+  unlock_key "$items"
 
   sel="$(echo "$items" |
     fzf "${fzf_opts[@]}" --preview="$preview_cmd" --header="$header")"
@@ -210,6 +243,9 @@ main() {
 
 # Tests source this file to call its functions without opening the picker.
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  # pinentry-curses prompts on GPG_TTY, so point it at the picker pane.
+  GPG_TTY="$(tty)"
+  export GPG_TTY
   # The picker pane closes when done, even if the user keeps exited panes.
   tmux set-option -p -t "$TMUX_PANE" remain-on-exit off
   main "$@"
