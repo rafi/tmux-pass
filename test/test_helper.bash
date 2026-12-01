@@ -210,3 +210,24 @@ wait_for_picker_close() {
 pane_text() {
   tmux capture-pane -p -t "$1"
 }
+
+# Prints "WIDTHxHEIGHT LEFT TOP" of the popup box on the client's screen,
+# border included, with LEFT and TOP counted from 0. The top-left corner ┌
+# marks the popup, fzf draws its own boxes with rounded corners.
+popup_box() {
+  local line before inner row=0 top="" left="" width=""
+  while IFS= read -r line; do
+    if [[ -z "$top" && "$line" == *┌* ]]; then
+      before="${line%%┌*}"
+      inner="${line#*┌}"
+      inner="${inner%%┐*}"
+      inner="${inner//─/-}"
+      top=$row left=${#before} width=$((${#inner} + 2))
+    elif [[ -n "$top" && "$line" == *└* ]]; then
+      echo "${width}x$((row - top + 1)) $left $top"
+      return
+    fi
+    row=$((row + 1))
+  done < <(screen_text)
+  return 1
+}

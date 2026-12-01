@@ -68,6 +68,7 @@ you'll need to source again your `~/.tmux.conf` file.
 * [@pass-clipboard-clear-seconds](#pass-clipboard-clear-seconds)
 * [@pass-window-size](#pass-window-size)
 * [@pass-popup](#pass-popup)
+* [@pass-popup-size](#pass-popup-size)
 * [@pass-hide-pw-from-preview](#pass-hide-pw-from-preview)
 * [@pass-hide-preview](#pass-hide-preview)
 * [@pass-key-preview-toggle](#pass-key-preview-toggle)
@@ -139,7 +140,7 @@ set -g @pass-window-size 15
 default: off
 ```
 
-Open the browser in a popup, covering 70% of the window, instead of a split.
+Open the browser in a popup instead of a split.
 With tmux 3.8 or later the popup is a modal floating pane. Older versions use
 `display-popup`.
 
@@ -147,6 +148,22 @@ For example:
 
 ```bash
 set -g @pass-popup on
+```
+
+### @pass-popup-size
+
+```
+default: 70%
+```
+
+Size of the [@pass-popup](#pass-popup), centered in the window. One size sets
+both width and height, `WIDTH,HEIGHT` sets them apart. Each is a number of
+cells or a percentage of the window.
+
+For example:
+
+```bash
+set -g @pass-popup-size 80%,60%
 ```
 
 ### @pass-hide-pw-from-preview

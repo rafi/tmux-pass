@@ -76,6 +76,45 @@ filter() {
   wait_for_picker_close
 }
 
+# assert_popup WIDTHxHEIGHT checks the popup's size, border included, and that
+# it is centered in the 240x48 window. tmux rounds the offsets of the two
+# popup kinds differently, and 3.2 places display-popup a row higher, so
+# centered allows three cells of difference.
+assert_popup() {
+  local box size left top
+  box="$(wait_for_output popup_box "^$1 ")"
+  read -r size left top <<<"$box"
+  local width="${size%x*}" height="${size#*x}"
+  local right=$((240 - left - width)) bottom=$((48 - top - height))
+  if ((left - right > 3 || right - left > 3 || top - bottom > 3 || bottom - top > 3)); then
+    fail "popup $box is not centered: margins $left/$right, $top/$bottom"
+  fi
+}
+
+@test "@pass-popup-size sets the popup size in percent" {
+  open_picker_with @pass-popup on @pass-popup-size 50%,40%
+
+  assert_popup 120x19
+}
+
+@test "@pass-popup-size sets the popup size in cells" {
+  open_picker_with @pass-popup on @pass-popup-size 100,20
+
+  assert_popup 100x20
+}
+
+@test "@pass-popup-size uses one size for both dimensions" {
+  open_picker_with @pass-popup on @pass-popup-size 50%
+
+  assert_popup 120x24
+}
+
+@test "an invalid @pass-popup-size falls back to 70%" {
+  open_picker_with @pass-popup on @pass-popup-size big
+
+  assert_popup 168x33
+}
+
 @test "enter types the selected password into the original pane" {
   open_picker_with
   filter github 1/2
