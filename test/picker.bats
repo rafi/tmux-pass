@@ -38,14 +38,14 @@ open_picker_with() {
 # as 1/2. fzf filters in the background, so a key sent sooner would act on the
 # previously selected entry.
 filter() {
-  tmux send-keys -t "$PICKER_PANE" -l "$1"
-  wait_for_pane "$PICKER_PANE" "$2"
+  press -l "$1"
+  wait_for_screen "$2"
 }
 
 @test "enter types the selected password into the original pane" {
   open_picker_with
   filter github 1/2
-  tmux send-keys -t "$PICKER_PANE" Enter
+  press Enter
 
   wait_for_picker_close
   wait_for_pane "$TARGET_PANE" 'gh-s3cret'
@@ -57,7 +57,7 @@ filter() {
   add_entry web/dash.example '-123456'
   open_picker_with
   filter dash 1/3
-  tmux send-keys -t "$PICKER_PANE" Enter
+  press Enter
 
   wait_for_picker_close
   wait_for_pane "$TARGET_PANE" '^-123456$'
@@ -66,7 +66,7 @@ filter() {
 @test "the picker closes after pasting when remain-on-exit is on" {
   open_picker_with remain-on-exit on
   filter github 1/2
-  tmux send-keys -t "$PICKER_PANE" Enter
+  press Enter
 
   wait_for_pane "$TARGET_PANE" 'gh-s3cret'
   wait_for_picker_close
@@ -75,7 +75,7 @@ filter() {
 @test "alt-enter types the selected username into the original pane" {
   open_picker_with
   filter gitlab 1/2
-  tmux send-keys -t "$PICKER_PANE" M-Enter
+  press M-Enter
 
   wait_for_picker_close
   wait_for_pane "$TARGET_PANE" 'tanuki'
@@ -89,7 +89,7 @@ filter() {
   filter otp.ex 1/3
   local before after
   before="$(otp_code)"
-  tmux send-keys -t "$PICKER_PANE" M-Space
+  press M-Space
 
   wait_for_picker_close
   wait_for_pane "$TARGET_PANE" '[0-9]{6}'
@@ -102,7 +102,7 @@ filter() {
   start_xvfb
   open_picker_with @pass-copy-to-clipboard on @pass-clipboard-clear-seconds 1
   filter github 1/2
-  tmux send-keys -t "$PICKER_PANE" Enter
+  press Enter
 
   wait_for_picker_close
   wait_for_output clipboard '^gh-s3cret$'
@@ -115,7 +115,7 @@ filter() {
   start_wayland
   open_picker_with @pass-copy-to-clipboard on @pass-clipboard-clear-seconds 1
   filter github 1/2
-  tmux send-keys -t "$PICKER_PANE" Enter
+  press Enter
 
   wait_for_picker_close
   wait_for_output clipboard '^gh-s3cret$'
@@ -128,7 +128,7 @@ filter() {
   start_xvfb
   open_picker_with @pass-copy-to-clipboard on
   filter gitlab 1/2
-  tmux send-keys -t "$PICKER_PANE" M-Enter
+  press M-Enter
 
   wait_for_picker_close
   wait_for_output clipboard '^tanuki$'
@@ -138,7 +138,7 @@ filter() {
 
 @test "esc closes the picker without typing anything" {
   open_picker_with
-  tmux send-keys -t "$PICKER_PANE" Escape
+  press Escape
 
   wait_for_picker_close
   run pane_text "$TARGET_PANE"
@@ -148,12 +148,12 @@ filter() {
 @test "ctrl-d deletes the entry and returns to the picker" {
   open_picker_with
   filter gitlab 1/2
-  tmux send-keys -t "$PICKER_PANE" C-d
-  wait_for_pane "$PICKER_PANE" 'Are you sure'
-  tmux send-keys -t "$PICKER_PANE" y Enter
+  press C-d
+  wait_for_screen 'Are you sure'
+  press y Enter
 
-  wait_for_pane "$PICKER_PANE" 'enter=paste'
-  wait_for_pane "$PICKER_PANE" '1/1'
+  wait_for_screen 'enter=paste'
+  wait_for_screen '1/1'
   run pass ls
   refute_output --partial gitlab.com
   assert_output --partial github.com
@@ -169,61 +169,61 @@ EOF
   export EDITOR="$editor"
   open_picker_with
   filter github 1/2
-  tmux send-keys -t "$PICKER_PANE" C-e
+  press C-e
 
   wait_for_output 'pass show web/github.com' 'note: edited'
-  wait_for_pane "$PICKER_PANE" 'enter=paste'
+  wait_for_screen 'enter=paste'
 }
 
 @test "preview shows the entry and tab hides it" {
   open_picker_with
-  tmux send-keys -t "$PICKER_PANE" github
-  wait_for_pane "$PICKER_PANE" 'gh-s3cret'
-  run pane_text "$PICKER_PANE"
+  press github
+  wait_for_screen 'gh-s3cret'
+  run screen_text
   assert_output --partial 'tab=preview'
 
-  tmux send-keys -t "$PICKER_PANE" Tab
+  press Tab
 
-  wait_for_output "tmux capture-pane -p -t '$PICKER_PANE' | grep -c gh-s3cret" '^0$'
+  wait_for_output 'screen_text | grep -c gh-s3cret' '^0$'
 }
 
 @test "@pass-key-preview-toggle replaces tab as the preview toggle" {
   open_picker_with @pass-key-preview-toggle ctrl-p
-  tmux send-keys -t "$PICKER_PANE" github
-  wait_for_pane "$PICKER_PANE" 'gh-s3cret'
-  run pane_text "$PICKER_PANE"
+  press github
+  wait_for_screen 'gh-s3cret'
+  run screen_text
   assert_output --partial 'ctrl-p=preview'
   refute_output --partial 'tab=preview'
 
-  tmux send-keys -t "$PICKER_PANE" C-p
+  press C-p
 
-  wait_for_output "tmux capture-pane -p -t '$PICKER_PANE' | grep -c gh-s3cret" '^0$'
+  wait_for_output 'screen_text | grep -c gh-s3cret' '^0$'
 }
 
 @test "@pass-hide-preview starts with the preview hidden" {
   open_picker_with @pass-hide-preview on
   filter github 1/2
-  run pane_text "$PICKER_PANE"
+  run screen_text
   refute_output --partial '╭'
 
-  tmux send-keys -t "$PICKER_PANE" Tab
+  press Tab
 
-  wait_for_pane "$PICKER_PANE" 'octocat'
+  wait_for_screen 'octocat'
 }
 
 @test "@pass-hide-pw-from-preview shows the entry without its password" {
   open_picker_with @pass-hide-pw-from-preview on
-  tmux send-keys -t "$PICKER_PANE" github
+  press github
 
-  wait_for_pane "$PICKER_PANE" 'octocat'
-  run pane_text "$PICKER_PANE"
+  wait_for_screen 'octocat'
+  run screen_text
   refute_output --partial 'gh-s3cret'
 }
 
 @test "enter without a matching entry closes the picker quietly" {
   open_picker_with
   filter no-such-entry 0/2
-  tmux send-keys -t "$PICKER_PANE" Enter
+  press Enter
 
   wait_for_picker_close
   run pane_text "$TARGET_PANE"
@@ -233,8 +233,8 @@ EOF
 @test "enter on an empty store types nothing" {
   pass rm --force --recursive web >/dev/null
   open_picker_with
-  wait_for_pane "$PICKER_PANE" '1/1'
-  tmux send-keys -t "$PICKER_PANE" Enter
+  wait_for_screen '1/1'
+  press Enter
 
   wait_for_picker_close
   run pane_text "$TARGET_PANE"

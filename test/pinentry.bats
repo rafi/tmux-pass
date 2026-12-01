@@ -25,34 +25,44 @@ teardown() {
   teardown_sandbox
 }
 
-@test "a locked key asks for its passphrase in the picker before listing" {
+# Starts tmux, loads the plugin and presses its key. The picker then asks for
+# the passphrase before fzf starts.
+launch_picker_with() {
   start_tmux
   load_plugin
   attach_client
   launch_picker
-  wait_for_pane "$PICKER_PANE" 'Passphrase'
-  tmux send-keys -t "$PICKER_PANE" -l "$PASSPHRASE"
-  tmux send-keys -t "$PICKER_PANE" Enter
+}
 
-  wait_for_pane "$PICKER_PANE" 'enter=paste'
-  tmux send-keys -t "$PICKER_PANE" -l github
-  wait_for_pane "$PICKER_PANE" '1/2'
-  wait_for_pane "$PICKER_PANE" 'gh-s3cret'
-  tmux send-keys -t "$PICKER_PANE" Enter
+# Types the passphrase into pinentry, then pastes an entry from the list.
+unlock_and_paste() {
+  press -l "$PASSPHRASE"
+  press Enter
+
+  wait_for_screen 'enter=paste'
+  press -l github
+  wait_for_screen '1/2'
+  wait_for_screen 'gh-s3cret'
+  press Enter
 
   wait_for_picker_close
   wait_for_pane "$TARGET_PANE" 'gh-s3cret'
 }
 
+@test "a locked key asks for its passphrase in the picker before listing" {
+  launch_picker_with
+  wait_for_screen 'Passphrase'
+
+  unlock_and_paste
+}
+
 @test "an unlocked key opens the list without zooming the picker" {
   gpg --batch --quiet --pinentry-mode loopback --passphrase "$PASSPHRASE" \
     --decrypt "$PASSWORD_STORE_DIR/web/github.com.gpg" >/dev/null
-  start_tmux
-  load_plugin
-  attach_client
-  open_picker
+  launch_picker_with
+  wait_for_screen 'enter=paste'
 
-  run tmux display-message -p -t "$PICKER_PANE" '#{window_zoomed_flag}'
+  run tmux display-message -p -t "$TARGET_PANE" '#{window_zoomed_flag}'
   assert_output 0
-  wait_for_pane "$PICKER_PANE" 'gh-s3cret'
+  wait_for_screen 'gh-s3cret'
 }

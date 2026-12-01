@@ -45,9 +45,10 @@ setup_store() {
   pass init "${GPG_KEY:?setup_gpg must run in setup_file}" >/dev/null
 }
 
-# Names the socket explicitly, so this can only ever stop the test's server.
+# Names the sockets explicitly, so this can only ever stop the test's servers.
 teardown_sandbox() {
   tmux -S "$TMUX_TMPDIR/tmux-$(id -u)/default" kill-server 2>/dev/null || true
+  outer kill-server 2>/dev/null || true
   if [[ -n "${XVFB_PID:-}" ]]; then
     kill "$XVFB_PID"
   fi
@@ -113,10 +114,16 @@ add_entry() {
 }
 
 # Starts a tmux server without user config. Its first pane runs cat, so text
-# the plugin types into it shows up in capture-pane.
+# the plugin types into it shows up in capture-pane. Without a status line the
+# screen holds only the panes, and a short escape-time passes Escape to fzf
+# quickly. tmux 3.2 ignores -x and -y of a detached session, hence the resize.
 start_tmux() {
-  tmux -f /dev/null new-session -d -s test -x 240 -y 48 -c "$BATS_TEST_TMPDIR" cat
+  tmux -f /dev/null new-session -d -s test -c "$BATS_TEST_TMPDIR" cat
   tmux set-option -g window-size manual
+  tmux resize-window -t test -x 240 -y 48
+  tmux set-option -g status off
+  tmux set-option -g escape-time 10
+  # shellcheck disable=SC2034 # Read by the test files.
   TARGET_PANE="$(tmux display-message -p -t test '#{pane_id}')"
 }
 
@@ -124,33 +131,46 @@ load_plugin() {
   tmux run-shell "$REPO_DIR/plugin.tmux"
 }
 
-# Attaches a client inside a pseudo-terminal, so key presses go through the
-# plugin's real key binding. The fifo keeps the client's input open. tmux
-# refuses to attach from a terminal like the dumb one CI runners set.
+# Runs tmux against a second server, which hosts the client of the test's
+# server. That client is what a user looks at, popups included.
+outer() {
+  tmux -S "$BATS_TEST_TMPDIR/outer.sock" "$@"
+}
+
+# Attaches a client to the test's server from inside a pane of the outer
+# server. Keys sent to that pane reach the client as typed input, so they go
+# through the plugin's real key binding on every tmux version.
 attach_client() {
-  local fifo="$BATS_TEST_TMPDIR/client-input"
-  mkfifo "$fifo"
-  TERM=xterm-256color script -qfc 'tmux attach-session -t test' /dev/null \
-    <>"$fifo" >/dev/null 2>&1 3>&- &
-  CLIENT="$(wait_for_output 'tmux list-clients -F "#{client_name}"' .)"
+  outer -f /dev/null new-session -d -s outer \
+    'env -u TMUX tmux attach-session -t test' \; set-option -g status off \; \
+    set-option -g window-size manual \; resize-window -t outer -x 240 -y 48
+  wait_for_output 'tmux list-clients' . >/dev/null
 }
 
-# press KEY... sends keys through the attached client's key bindings.
+# press KEY... types keys into the attached client.
 press() {
-  tmux send-keys -K -c "$CLIENT" "$@"
+  outer send-keys -t outer "$@"
 }
 
-# Presses prefix + KEY and sets PICKER_PANE once the picker's split exists.
+# Prints what the attached client shows, popups included.
+screen_text() {
+  outer capture-pane -p -t outer
+}
+
+# wait_for_screen PATTERN waits until the client's screen matches.
+wait_for_screen() {
+  wait_for_output screen_text "$1" >/dev/null
+}
+
+# Presses prefix + KEY to open the picker.
 launch_picker() {
   press C-b "${1:-b}"
-  PICKER_PANE="$(wait_for_output \
-    "tmux list-panes -t test -F '#{pane_id}' | grep -vx -- '$TARGET_PANE'" .)"
 }
 
 # Opens the picker with prefix + KEY and waits until fzf shows its header.
 open_picker() {
   launch_picker "$@"
-  wait_for_pane "$PICKER_PANE" 'enter=paste'
+  wait_for_screen 'enter=paste'
 }
 
 # wait_for_output CMD PATTERN polls CMD until its output matches PATTERN and
@@ -175,9 +195,11 @@ wait_for_pane() {
   wait_for_output "tmux capture-pane -p -t '$1'" "$2" >/dev/null
 }
 
-# Waits until the picker pane is gone and only the target pane is left.
+# Waits until the picker is gone from the screen and no pane but the target
+# is left, so a picker pane kept open by remain-on-exit counts as open.
 wait_for_picker_close() {
-  wait_for_output "tmux list-panes -t test | wc -l" '^1$' >/dev/null
+  wait_for_output 'screen_text | grep -c enter=paste' '^0$' >/dev/null
+  wait_for_output 'tmux list-panes -t test | wc -l' '^1$' >/dev/null
 }
 
 pane_text() {
