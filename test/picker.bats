@@ -147,3 +147,24 @@ EOF
   run pane_text "$PICKER_PANE"
   refute_output --partial 'gh-s3cret'
 }
+
+@test "enter without a matching entry closes the picker quietly" {
+  open_picker_with
+  filter no-such-entry 0/2
+  tmux send-keys -t "$PICKER_PANE" Enter
+
+  wait_for_picker_close
+  run pane_text "$TARGET_PANE"
+  assert_output ''
+}
+
+@test "enter on an empty store types nothing" {
+  pass rm --force --recursive web >/dev/null
+  open_picker_with
+  wait_for_pane "$PICKER_PANE" '1/1'
+  tmux send-keys -t "$PICKER_PANE" Enter
+
+  wait_for_picker_close
+  run pane_text "$TARGET_PANE"
+  assert_output ''
+}

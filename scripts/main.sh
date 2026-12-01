@@ -139,7 +139,8 @@ main() {
   sel="$(echo "$items" |
     fzf "${fzf_opts[@]}" --preview="$preview_cmd" --header="$header")"
 
-  if [ $? -gt 0 ]; then
+  # fzf exits with 1 when nothing matched the query.
+  if [ $? -gt 1 ]; then
     echo "error: unable to complete command - check/report errors above"
     echo "You can also set the fzf path in options (see readme)."
     read -r
@@ -148,6 +149,10 @@ main() {
 
   key=$(head -1 <<<"$sel")
   text=$(tail -n +2 <<<"$sel")
+
+  if [ -z "$text" ]; then
+    exit 0
+  fi
 
   case $key in
 
